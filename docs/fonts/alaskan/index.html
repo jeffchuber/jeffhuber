@@ -47,9 +47,11 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 html, body {
   margin: 0; padding: 0;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-ui);
@@ -101,17 +103,19 @@ a.link:hover { text-decoration: underline; }
 .pill-btn.ghost:hover { background: var(--tint-hover); opacity: 1; }
 
 /* Main column */
-.page { max-width: 1120px; margin: 0 auto; padding: 0 32px 120px; }
+.page { max-width: 1120px; width: 100%; margin: 0 auto; padding: 0 32px 120px; overflow-x: clip; }
 
 /* Hero — pure monumental typography */
 .hero { padding: 56px 0 64px; border-bottom: 1px solid var(--line); }
 .hero-display {
-  font-size: clamp(54px, 9.5vw, 128px);
+  font-size: clamp(44px, 9vw, 124px);
   line-height: 0.98;
   letter-spacing: -0.02em;
   margin: 0 0 28px;
   outline: none;
+  overflow-wrap: anywhere;
   word-break: break-word;
+  max-width: 100%;
 }
 .hero-row {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap;
@@ -167,8 +171,8 @@ input[type="range"]::-moz-range-thumb {
 .chip.active { background: var(--tint-hover); color: var(--fg); font-weight: 500; }
 
 .lab-stage {
-  width: 100%; min-height: 168px; outline: none; border: 0;
-  background: transparent; color: var(--fg); word-break: break-word;
+  width: 100%; max-width: 100%; min-height: 168px; outline: none; border: 0;
+  background: transparent; color: var(--fg); overflow-wrap: anywhere; word-break: break-word;
   padding: 4px 0 8px;
 }
 
@@ -178,11 +182,12 @@ input[type="range"]::-moz-range-thumb {
   gap: 0 48px;
 }
 .ot-row {
+  min-width: 0;
   padding: 20px 0; border-top: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 10px;
 }
-.ot-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ot-meta { display: flex; align-items: baseline; gap: 10px; }
+.ot-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.ot-meta { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .ot-code { font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); }
 .ot-name { font-size: 13.5px; font-weight: 500; color: var(--fg); }
 .ot-switch {
@@ -197,38 +202,41 @@ input[type="range"]::-moz-range-thumb {
 .ot-row.on .ot-switch { background: var(--fg); }
 .ot-row.on .ot-switch::after { transform: translateX(14px); }
 .ot-sample {
-  font-size: 32px; line-height: 1.25;
+  font-size: clamp(22px, 3vw, 32px); line-height: 1.25;
+  min-width: 0; max-width: 100%;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.ot-sample.stacked { white-space: pre; font-size: 24px; line-height: 1.32; }
+.ot-sample.stacked { white-space: pre; font-size: clamp(18px, 2.4vw, 24px); line-height: 1.32; overflow-x: auto; }
 .ot-desc { margin: 0; font-size: 12.5px; color: var(--fg-3); }
 
 /* Clean Specimen Waterfall (Google Fonts / Inter minimal rows) */
 .scale-row {
-  display: grid; grid-template-columns: 92px 1fr; align-items: baseline; gap: 20px;
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: baseline; gap: 20px;
   padding: 12px 0; border-top: 1px solid var(--line);
 }
 .scale-row:first-child { border-top: 0; }
-.scale-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); }
-.scale-txt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.scale-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); white-space: nowrap; }
+.scale-txt { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* Editorial Specimens — pure typography on canvas */
 .specimen-cols {
-  display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: start;
 }
-.specimen-lead { font-size: 36px; line-height: 1.18; margin: 0 0 18px; }
+.specimen-cols > *, .history-cols > *, .glyph-wrap > *, .embed-cols > * { min-width: 0; }
+.specimen-lead { font-size: clamp(26px, 3.5vw, 36px); line-height: 1.18; margin: 0 0 18px; overflow-wrap: anywhere; }
 .specimen-body { font-size: 15px; line-height: 1.65; color: var(--fg-2); margin: 0 0 14px; }
 .specimen-poster {
   background: var(--inv-bg); color: var(--inv-fg);
   padding: 40px 36px; border-radius: 4px;
   display: flex; flex-direction: column; justify-content: space-between; min-height: 310px;
+  overflow: hidden;
 }
 .specimen-poster .kicker { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.65; font-family: var(--font-mono); }
-.specimen-poster .big { font-size: clamp(44px, 5vw, 72px); line-height: 0.98; margin: 20px 0; }
-.specimen-poster .foot { display: flex; justify-content: space-between; font-size: 14px; opacity: 0.8; padding-top: 14px; border-top: 1px solid rgba(128,128,128,0.28); }
+.specimen-poster .big { font-size: clamp(36px, 5vw, 68px); line-height: 0.98; margin: 20px 0; overflow-wrap: anywhere; }
+.specimen-poster .foot { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; opacity: 0.8; padding-top: 14px; border-top: 1px solid rgba(128,128,128,0.28); }
 
 /* History & Archival Proof */
-.history-cols { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: start; }
+.history-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 48px; align-items: start; }
 .history-text p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.68; color: var(--fg-2); }
 .facts-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12.5px; }
 .facts-table td { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -237,10 +245,10 @@ input[type="range"]::-moz-range-thumb {
 .proof-frame img { width: 100%; height: auto; display: block; }
 
 /* Glyph Matrix (rsms.me/inter hairlined grid + metric lines!) */
-.glyph-wrap { display: grid; grid-template-columns: 240px 1fr; gap: 40px; align-items: start; }
+.glyph-wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; align-items: start; }
 .glyph-stage { position: sticky; top: 76px; }
 .glyph-box {
-  position: relative; height: 220px;
+  position: relative; height: 220px; overflow: hidden;
   border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
   display: flex; align-items: center; justify-content: center;
   font-size: 148px; line-height: 1;
@@ -263,10 +271,10 @@ input[type="range"]::-moz-range-thumb {
 .g-cell:hover, .g-cell.active { background: var(--tint-hover); }
 
 /* Web Embed (minimal quiet tint) */
-.embed-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.code-block { background: var(--tint); border-radius: 6px; padding: 16px 18px; }
+.embed-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.code-block { background: var(--tint); border-radius: 6px; padding: 16px 18px; min-width: 0; max-width: 100%; overflow: hidden; }
 .code-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--fg-3); }
-.code-block pre { margin: 0; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; overflow-x: auto; }
+.code-block pre { margin: 0; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; overflow-x: auto; max-width: 100%; }
 .copy-btn { border: 0; background: transparent; color: var(--fg-2); font-size: 12px; padding: 2px 6px; border-radius: 4px; }
 .copy-btn:hover { background: var(--tint-hover); color: var(--fg); }
 
@@ -302,9 +310,10 @@ input[type="range"]::-moz-range-thumb {
   .page { padding: 0 18px 80px; }
   .hero { padding: 36px 0 44px; }
   .sec { padding: 44px 0; }
-  .ot-list, .specimen-cols, .history-cols, .glyph-wrap, .embed-cols { grid-template-columns: 1fr; gap: 28px; }
+  .ot-list, .specimen-cols, .history-cols, .glyph-wrap, .embed-cols { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .glyph-stage { position: static; }
-  .scale-row { grid-template-columns: 74px 1fr; gap: 12px; }
+  .scale-row { grid-template-columns: 74px minmax(0, 1fr); gap: 12px; }
+  .specimen-poster { padding: 28px 22px; }
 }
 
 .vf { font-family: 'Alaskan Revival', serif; }
