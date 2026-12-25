@@ -1,0 +1,57 @@
+/* Jeffrey Huber — Vintage Type Revivals (1894–1914) · SIL OFL 1.1
+ * Hosted at https://jeffreyhuber.com/fonts/css/revivals.css
+ */
+
+@font-face {
+  font-family: 'Alaskan Revival';
+  src: url('../webfonts/AlaskanRevival-VF.woff2') format('woff2');
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 10deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Taylor Gothic Revival';
+  src: url('../webfonts/TaylorGothicRevival-VF.woff2') format('woff2');
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 10deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Penn Gothic Revival';
+  src: url('../webfonts/PennGothicRevival-VF.woff2') format('woff2');
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 10deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Caslon Doric No. 7';
+  src: url('../webfonts/CaslonDoricNo7-VF.woff2') format('woff2');
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 10deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Adstyle Black Revival';
+  src: url('../webfonts/AdstyleBlackRevival-VF.woff2') format('woff2');
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 10deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Caslon Condensed No. 10';
+  src: url('../webfonts/CaslonCondensedNo10-VF.woff2') format('woff2');
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 10deg;
+  font-display: swap;
+}
