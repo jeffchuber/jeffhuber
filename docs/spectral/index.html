@@ -1,0 +1,1876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectral Film — 81-Band Analog Photography Engine · jeffreyhuber.com</title>
+<meta name="description" content="Physically based 81-band (380–780 nm) analog film simulation for iPhone. Emulsion sensitivities, CMY dye clouds, DIR couplers, halation, and RA-4 / lab scanner emulation on Apple Silicon Metal.">
+<meta property="og:title" content="Spectral Film — 81-Band Analog Photography Engine">
+<meta property="og:description" content="Physically based 380–780 nm spectral film simulation, optical RA-4 enlarger & Frontier/Noritsu lab scanner emulation on iPhone Metal.">
+<meta property="og:url" content="https://jeffreyhuber.com/spectral/">
+<meta property="og:image" content="https://jeffreyhuber.com/spectral/images/dusk_cinestill800t.jpg">
+<link rel="icon" type="image/png" href="/spectral/images/app-icon.png">
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #111111;
+  --fg-2: #555555;
+  --fg-3: #8c8c8c;
+  --line: rgba(0, 0, 0, 0.09);
+  --line-strong: rgba(0, 0, 0, 0.18);
+  --tint: rgba(0, 0, 0, 0.035);
+  --tint-hover: rgba(0, 0, 0, 0.065);
+  --surface: #f7f7f6;
+  --inv-bg: #111111;
+  --inv-fg: #ffffff;
+  --link: #0055d4;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d0d0d;
+    --fg: #f4f4f4;
+    --fg-2: #a0a0a0;
+    --fg-3: #686868;
+    --line: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.22);
+    --tint: rgba(255, 255, 255, 0.05);
+    --tint-hover: rgba(255, 255, 255, 0.10);
+    --surface: #151515;
+    --inv-bg: #f4f4f4;
+    --inv-fg: #0d0d0d;
+    --link: #6ea8ff;
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; width: 100%; max-width: 100%; overflow-x: clip; }
+body {
+  margin: 0; padding: 0;
+  width: 100%; max-width: 100%;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: default; }
+a { color: inherit; text-decoration: none; }
+a.link { color: var(--link); }
+a.link:hover { text-decoration: underline; }
+
+/* Sticky ultra-minimal nav (matching jeffreyhuber.com/fonts) */
+.nav {
+  position: sticky; top: 0; z-index: 30;
+  background: var(--bg);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 32px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  overflow-x: clip;
+}
+.nav::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 18px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg), transparent);
+  opacity: 0; transition: opacity 160ms ease;
+}
+.nav.scrolled::after { opacity: 1; }
+
+.nav-brand {
+  display: flex; align-items: baseline; gap: 8px;
+  min-width: 0; flex: 1 1 auto; overflow: hidden;
+}
+.nav-brand .back { color: var(--fg-3); font-size: 13px; white-space: nowrap; flex-shrink: 0; }
+.nav-brand .back:hover { color: var(--fg); }
+.nav-brand .sep { color: var(--line-strong); flex-shrink: 0; }
+.nav-brand .name {
+  font-weight: 600; font-size: 14px; letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.nav-brand .ver { font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); flex-shrink: 0; }
+
+.nav-links { display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--fg-2); flex-shrink: 0; }
+.nav-links a { white-space: nowrap; }
+.nav-links a:hover { color: var(--fg); }
+
+.pill-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 15px; border-radius: 999px; border: 0; flex-shrink: 0;
+  font-size: 13px; font-weight: 500; line-height: 1.2; white-space: nowrap;
+  background: var(--inv-bg); color: var(--inv-fg);
+}
+.pill-btn:hover { opacity: 0.86; }
+.pill-btn.ghost { background: var(--tint); color: var(--fg); font-weight: 400; }
+.pill-btn.ghost:hover { background: var(--tint-hover); opacity: 1; }
+.pill-btn.active-hold { background: var(--inv-bg); color: var(--inv-fg); }
+
+/* Main column */
+.page { max-width: 1120px; width: 100%; margin: 0 auto; padding: 0 32px 112px; overflow-x: clip; }
+
+/* Hero */
+.hero { padding: 40px 0 44px; border-bottom: 1px solid var(--line); }
+.hero-title-row {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 18px;
+}
+.app-icon {
+  width: 52px; height: 52px; border-radius: 12px; flex-shrink: 0;
+  display: block; object-fit: cover;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+}
+.hero-display {
+  font-size: clamp(36px, 5.8vw, 68px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.032em;
+  margin: 0;
+}
+.hero-row {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; flex-wrap: wrap;
+}
+.hero-intro {
+  margin: 0; max-width: 60ch; font-size: 16px; line-height: 1.55; color: var(--fg-2);
+}
+.hero-cta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hero-facts {
+  margin-top: 22px; display: flex; gap: 10px 22px; flex-wrap: wrap;
+  font-size: 12px; color: var(--fg-3); font-family: var(--font-mono);
+}
+
+/* Sections */
+.sec {
+  padding: 56px 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 64px;
+  width: 100%; max-width: 100%; overflow-x: clip;
+}
+.sec:last-of-type { border-bottom: 0; }
+.sec-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  margin-bottom: 24px; flex-wrap: wrap;
+}
+.sec-title { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+.sec-note { font-size: 12.5px; color: var(--fg-3); }
+
+/* Pill chips (segmented feel, never wrapping inside a chip) */
+.chip-row {
+  display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+}
+.chip {
+  border: 0; background: transparent; color: var(--fg-2);
+  padding: 5px 10px; border-radius: 999px; font-size: 12.5px; white-space: nowrap;
+  line-height: 1.25;
+}
+.chip:hover { background: var(--tint); color: var(--fg); }
+.chip.active { background: var(--tint-hover); color: var(--fg); font-weight: 500; }
+
+/* Interactive Optical Loupe Compare */
+.compare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+.compare-grid > * { min-width: 0; }
+
+.loupe-well {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loupe-stage {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  background: #111;
+}
+.loupe-stage.landscape {
+  width: 100%;
+  aspect-ratio: 1400 / 933;
+}
+.loupe-stage.portrait {
+  width: min(100%, 360px);
+  aspect-ratio: 933 / 1400;
+}
+
+.loupe-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.loupe-film {
+  position: relative;
+  height: auto;
+}
+.loupe-orig {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 50% 0 0);
+}
+.loupe-stage.hold-original .loupe-orig {
+  clip-path: inset(0 0 0 0) !important;
+}
+
+.loupe-line {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.loupe-stage.hold-original .loupe-line,
+.loupe-stage.hold-original .loupe-handle,
+.loupe-stage.hold-original .loupe-tag.right {
+  opacity: 0;
+}
+.loupe-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px; height: 30px;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, 0.78);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; letter-spacing: -0.05em;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+  font-family: var(--font-mono);
+}
+
+.loupe-tag {
+  position: absolute;
+  top: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(12, 12, 12, 0.68);
+  color: #f4f4f4;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.loupe-tag.left { left: 12px; }
+.loupe-tag.right { right: 12px; }
+
+/* Compare Right Inspector Rail */
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.insp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.insp-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.stock-selector {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+.stock-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  width: 100%;
+}
+.stock-option:hover { background: var(--tint); }
+.stock-option.active { background: var(--tint-hover); }
+.stock-opt-left {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+}
+.canister-bar {
+  width: 3px; height: 22px; border-radius: 1.5px; flex-shrink: 0;
+}
+.stock-opt-name {
+  font-size: 13.5px; font-weight: 500; color: var(--fg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stock-opt-sub {
+  font-size: 11.5px; color: var(--fg-3); font-family: var(--font-mono);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stock-opt-meta {
+  font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); flex-shrink: 0;
+}
+
+.chem-note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+
+.insp-specs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.insp-specs td {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  word-break: break-word;
+}
+.insp-specs td:first-child {
+  color: var(--fg-3);
+  width: 36%;
+}
+.insp-specs td:last-child {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+  text-align: right;
+}
+
+.insp-actions {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-3);
+  margin-top: 2px;
+}
+
+/* Physics Pipeline + Live 380-780 nm Spectral Canvas */
+.physics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 44px;
+  align-items: start;
+}
+.physics-grid > * { min-width: 0; }
+
+.stage-list {
+  display: flex; flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+.stage-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.stage-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-3);
+}
+.stage-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--fg);
+  margin: 0 0 3px;
+}
+.stage-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+
+.curves-panel {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.curves-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.curves-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 290px;
+}
+.curves-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.curves-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.legend-items {
+  display: flex; gap: 14px; flex-wrap: wrap;
+}
+.legend-item {
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.legend-dot {
+  width: 8px; height: 2px; border-radius: 1px; display: inline-block;
+}
+
+/* 30-Stock Dense Swiss Index */
+.stock-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; margin-bottom: 18px;
+}
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 32px;
+  border-top: 1px solid var(--line);
+}
+.stock-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.stock-item-body { min-width: 0; flex: 1 1 auto; }
+.stock-item-top {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+}
+.stock-item-name {
+  font-size: 13px; font-weight: 500; color: var(--fg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stock-item-iso {
+  font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); flex-shrink: 0;
+}
+.stock-item-note {
+  margin: 2px 0 0; font-size: 12px; color: var(--fg-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Output Pipelines 3-col strip */
+.pipelines-grid {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 36px;
+}
+.pipe-col {
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+  min-width: 0;
+}
+.pipe-kicker {
+  font-family: var(--font-mono); font-size: 11px; color: var(--fg-3);
+  margin-bottom: 4px;
+}
+.pipe-title {
+  margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--fg);
+}
+.pipe-desc {
+  margin: 0; font-size: 13px; line-height: 1.55; color: var(--fg-2);
+}
+
+/* iPhone Hardware & Darkroom Feature Grid (2-col Swiss hairlined) */
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 48px;
+}
+.feature-row {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.feature-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin-bottom: 6px;
+}
+.feature-title {
+  margin: 0; font-size: 14px; font-weight: 600; color: var(--fg);
+}
+.feature-tag {
+  font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); white-space: nowrap;
+}
+.feature-desc {
+  margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--fg-2);
+}
+
+/* Benchmarks & Specs Table */
+.bench-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+.bench-cols > * { min-width: 0; }
+.facts-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+.facts-table td {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: baseline;
+}
+.facts-table tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+.facts-table td:first-child { color: var(--fg-2); width: 58%; padding-right: 12px; }
+.facts-table td:last-child {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.arch-note p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--fg-2);
+}
+.arch-note code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+  background: var(--tint);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* App Screenshots Showcase + Lightbox */
+.screens-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.screen-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+}
+.screen-frame {
+  width: 100%;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #0d0d0d;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.screen-card:hover .screen-frame {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+}
+.screen-frame img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.screen-cap-title {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg);
+  line-height: 1.3;
+}
+.screen-cap-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  line-height: 1.35;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(10, 10, 10, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.lightbox.open { display: flex; }
+.lightbox-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+  max-height: 100%;
+}
+.lightbox-frame {
+  height: min(82vh, 820px);
+  max-width: 92vw;
+  border-radius: 34px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  background: #0d0d0d;
+}
+.lightbox-frame img {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  display: block;
+  object-fit: contain;
+}
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #f4f4f4;
+  font-size: 13px;
+}
+.lightbox-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.65);
+}
+.lightbox-btn {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.lightbox-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+/* Footer */
+.foot-nav {
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+  display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  font-size: 12.5px; color: var(--fg-3);
+}
+.foot-nav a { color: var(--fg-2); }
+.foot-nav a:hover { color: var(--fg); }
+
+@media (max-width: 900px) {
+  .screens-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .compare-grid, .physics-grid, .bench-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .stock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pipelines-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .loupe-well { min-height: 0; padding: 12px; }
+  .loupe-stage.portrait { width: min(100%, 320px); }
+}
+
+@media (max-width: 680px) {
+  .nav { padding: 12px 16px; gap: 10px; }
+  .nav-brand .ver { display: none; }
+  .nav-links { display: none; }
+  .page { padding: 0 16px 76px; }
+  .hero { padding: 28px 0 32px; }
+  .app-icon { width: 44px; height: 44px; border-radius: 10px; }
+  .sec { padding: 38px 0; }
+  .feature-grid, .stock-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts-table td:last-child { white-space: normal; }
+  .loupe-stage.portrait { width: min(100%, 290px); }
+  .screens-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 14px;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .screen-card {
+    flex: 0 0 64%;
+    scroll-snap-align: start;
+  }
+  .screen-frame { border-radius: 20px; }
+}
+</style>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="nav-brand">
+    <a class="back" href="/">&larr; jeffreyhuber.com</a>
+    <span class="sep">/</span>
+    <span class="name">Spectral Film</span>
+    <span class="ver">iOS &middot; Metal</span>
+  </div>
+  <nav class="nav-links" aria-label="Page sections">
+    <a href="#screens">App</a>
+    <a href="#compare">Compare</a>
+    <a href="#physics">Physics</a>
+    <a href="#stocks">Stocks</a>
+    <a href="#ios">iPhone</a>
+    <a href="#benchmarks">Benchmarks</a>
+  </nav>
+  <a class="pill-btn" href="#ios">iOS 17+</a>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <div class="hero-title-row">
+      <img class="app-icon" src="/spectral/images/app-icon.png" alt="Spectral Film app icon" width="52" height="52">
+      <h1 class="hero-display">Spectral Film</h1>
+    </div>
+    <div class="hero-row">
+      <p class="hero-intro">Physically based 81-band (380&ndash;780 nm) analog film simulation for iPhone. Models emulsion sensitivities, CMY dye clouds, DIR coupler inhibition, halation, and optical RA-4 or lab scanner pipelines in real time on Apple Silicon Metal.</p>
+      <div class="hero-cta">
+        <a class="pill-btn" href="#compare">Inspect renders</a>
+        <a class="pill-btn ghost" href="#physics">380&ndash;780 nm curves</a>
+      </div>
+    </div>
+    <div class="hero-facts">
+      <span>30 calibrated stocks</span>
+      <span>81 wavelengths (5 nm)</span>
+      <span>828 fps @ 720p Metal</span>
+      <span>16-bit ProRAW &amp; HDR Gain Map</span>
+      <span>100% on-device</span>
+    </div>
+  </section>
+
+  <!-- Section 0: Live iPhone 17 Pro App Screenshots -->
+  <section class="sec" id="screens">
+    <div class="sec-head">
+      <h2 class="sec-title">In the App &mdash; iPhone 17 Pro</h2>
+      <span class="sec-note">Native SwiftUI &amp; Metal &middot; Light &amp; Dark Mode &middot; Click any screen to inspect</span>
+    </div>
+    <div class="screens-grid" id="screens-grid"></div>
+  </section>
+
+  <!-- Section 1: Interactive Before / After Optical Loupe -->
+  <section class="sec" id="compare">
+    <div class="sec-head">
+      <h2 class="sec-title">Before &amp; After — Unretouched Metal Renders</h2>
+      <div class="chip-row" id="scene-chips" role="tablist" aria-label="Sample scenes"></div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="loupe-well">
+        <div class="loupe-stage portrait" id="loupe-stage" aria-label="Interactive before and after film comparison">
+          <img class="loupe-img loupe-film" id="img-film" src="/spectral/images/home_portra400.jpg" alt="Simulated film print" width="933" height="1400">
+          <img class="loupe-img loupe-orig" id="img-orig" src="/spectral/images/home_original.jpg" alt="Original digital photograph" width="933" height="1400">
+          <div class="loupe-line" id="loupe-line"></div>
+          <div class="loupe-handle" id="loupe-handle">&harr;</div>
+          <span class="loupe-tag left">Original</span>
+          <span class="loupe-tag right" id="tag-film">Kodak Portra 400</span>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <div class="insp-group">
+          <span class="insp-label">Film Stock &amp; Lab Output</span>
+          <div class="stock-selector" id="variant-list"></div>
+        </div>
+
+        <p class="chem-note" id="chem-note"></p>
+
+        <table class="insp-specs">
+          <tr><td>Emulsion</td><td id="spec-stock"></td></tr>
+          <tr><td>Output Pipeline</td><td id="spec-mode"></td></tr>
+          <tr><td>Scene / View Light</td><td id="spec-light"></td></tr>
+          <tr><td>Optical Feature</td><td id="spec-feature"></td></tr>
+        </table>
+
+        <div class="insp-actions">
+          <button type="button" class="pill-btn ghost" id="btn-hold-orig">Hold Original</button>
+          <button type="button" class="pill-btn ghost" id="btn-reset-split">Center 50%</button>
+        </div>
+        <div class="kbd-hint">Keys: 1&ndash;4 scene &middot; j/k stock &middot; &larr;/&rarr; wipe &middot; Space original</div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Section 2: 380-780 nm Spectral Physics Engine -->
+  <section class="sec" id="physics">
+    <div class="sec-head">
+      <h2 class="sec-title">Spectral Physics Pipeline</h2>
+      <span class="sec-note">Not a 3&times;3 color matrix or static LUT &mdash; full wavelength integration from scene light to print paper.</span>
+    </div>
+
+    <div class="physics-grid">
+      <div class="stage-list">
+        <div class="stage-row">
+          <span class="stage-num">01</span>
+          <div>
+            <h3 class="stage-title">Jakob&ndash;Hanika Spectral Upsampling</h3>
+            <p class="stage-desc">Reconstructs smooth 81-band reflectance spectra (380&ndash;780 nm, 5 nm) from 16-bit linear Apple ProRAW, HDR Gain Maps, Apple Log, or ARRI LogC4 while preserving highlight headroom above 1.0.</p>
+          </div>
+        </div>
+        <div class="stage-row">
+          <span class="stage-num">02</span>
+          <div>
+            <h3 class="stage-title">Emulsion Exposure &amp; Linear Halation</h3>
+            <p class="stage-desc">Integrates scene irradiance against calibrated RGB emulsion sensitivities, then scatters unabsorbed red wavelengths back from the film base prior to characteristic curve compression.</p>
+          </div>
+        </div>
+        <div class="stage-row">
+          <span class="stage-num">03</span>
+          <div>
+            <h3 class="stage-title">H&amp;D Sensitometry &amp; Spatial DIR Couplers</h3>
+            <p class="stage-desc">Asymmetric Hurter&ndash;Driffield toe/shoulder curves paired with a spatial 3&times;3 Developer Inhibitor Releasing (DIR) diffusion pass produce authentic inter-image saturation and chemical edge acutance.</p>
+          </div>
+        </div>
+        <div class="stage-row">
+          <span class="stage-num">04</span>
+          <div>
+            <h3 class="stage-title">Multi-Layer AgX Dye Clouds</h3>
+            <p class="stage-desc">Stochastic per-layer silver halide / dye-cloud grain with density-dependent clumping variance scaled across 65mm IMAX, 35mm, 16mm, and Super 8 gauges.</p>
+          </div>
+        </div>
+        <div class="stage-row">
+          <span class="stage-num">05</span>
+          <div>
+            <h3 class="stage-title">Optical Enlarger or Lab Scanner</h3>
+            <p class="stage-desc">Computes Beer&ndash;Lambert transmittance through CMY dyes and orange masking couplers under a 3200K dichroic RA-4 enlarger, narrow-band LED Frontier SP-3000, or halogen Noritsu HS-1800.</p>
+          </div>
+        </div>
+        <div class="stage-row">
+          <span class="stage-num">06</span>
+          <div>
+            <h3 class="stage-title">Depth Optics &amp; Extended Dynamic Range</h3>
+            <p class="stage-desc">Optional LiDAR or Neural Engine depth bokeh (Pentax 67, 2&times; Anamorphic oval, Helios 44-2, Petzval, Noctilux) rendered in 16-bit half-float Display P3 with OLED EDR &amp; ISO 21496-1 HDR Gain Map export.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="curves-panel">
+        <div class="curves-toolbar">
+          <div class="chip-row" id="curve-mode-chips" role="tablist" aria-label="Spectral curve view">
+            <button type="button" class="chip active" data-curve="sens">Sensitivity</button>
+            <button type="button" class="chip" data-curve="dyes">CMY Dyes</button>
+            <button type="button" class="chip" data-curve="hd">H&amp;D Curve</button>
+            <button type="button" class="chip" data-curve="spd">Illuminant SPD</button>
+          </div>
+        </div>
+        <div class="chip-row" id="curve-stock-chips" aria-label="Curve stock selector"></div>
+        <div class="curves-canvas-wrap">
+          <canvas class="curves-canvas" id="curves-canvas"></canvas>
+        </div>
+        <div class="curves-legend">
+          <div class="legend-items" id="curves-legend-items"></div>
+          <span id="curves-axis-note">380 &ndash; 780 nm (81 bands)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: 30 Calibrated Stocks & 3 Output Pipelines -->
+  <section class="sec" id="stocks">
+    <div class="sec-head">
+      <h2 class="sec-title">30 Emulsions &amp; 3 Output Pipelines</h2>
+      <div class="chip-row" id="stock-cat-chips" role="tablist" aria-label="Stock category filter"></div>
+    </div>
+
+    <div class="stock-grid" id="stock-grid"></div>
+
+    <div class="pipelines-grid">
+      <div class="pipe-col">
+        <div class="pipe-kicker">01 &middot; OPTICAL PRINT</div>
+        <h3 class="pipe-title">RA-4 &amp; Cinema Print (8 Papers)</h3>
+        <p class="pipe-desc">3200K halogen enlarger with dichroic Y/M/C filtration onto Kodak Portra Endura, Supra Endura, Fujifilm Crystal Archive, Kodak 2383/2393, Fuji 3513DI, Silver Warmtone, and Selenium-toned fiber paper.</p>
+      </div>
+      <div class="pipe-col">
+        <div class="pipe-kicker">02 &middot; LED SCANNER</div>
+        <h3 class="pipe-title">Fuji Frontier SP-3000</h3>
+        <p class="pipe-desc">Narrow-band RGB LED Status-M densitometer read of the negative with per-frame auto-exposure, orange mask neutralization, pastel cyan-green highlights, and warm portrait roll-off.</p>
+      </div>
+      <div class="pipe-col">
+        <div class="pipe-kicker">03 &middot; HALOGEN SCANNER</div>
+        <h3 class="pipe-title">Noritsu HS-1800</h3>
+        <p class="pipe-desc">Broadband halogen Status-M scan tuned for wide neutral latitude, crisp shadow separation, and clean color fidelity across mixed-light scenes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Native iPhone Hardware & Darkroom Workflow -->
+  <section class="sec" id="ios">
+    <div class="sec-head">
+      <h2 class="sec-title">Built for iPhone Hardware</h2>
+      <span class="sec-note">Native SwiftUI + Metal compute pipeline &middot; iOS 17+ &middot; iPhone 16/17 Pro Camera Control</span>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-row">
+        <div class="feature-head">
+          <h3 class="feature-title">Zero-Copy Metal Viewfinder</h3>
+          <span class="feature-tag">CVMetalTextureCache</span>
+        </div>
+        <p class="feature-desc">Live 60fps spectral preview directly from camera pixel buffers with 48MP ProRAW capture (local tone map bypassed), prime focal-length stops (13&ndash;100mm), swipe-to-zoom, Kelvin WB lock, and physical Camera Control dials.</p>
+      </div>
+      <div class="feature-row">
+        <div class="feature-head">
+          <h3 class="feature-title">24fps Cinema &amp; Video Grading</h3>
+          <span class="feature-tag">Apple Log &middot; LogC4</span>
+        </div>
+        <p class="feature-desc">Record 24fps spectrally graded HEVC directly in-camera or grade existing clips with hardware AVPlayer playback, trim handles, temporal depth bokeh, organic gate weave, batch clip export, and 33&sup3; <code>.cube</code> LUT export.</p>
+      </div>
+      <div class="feature-row">
+        <div class="feature-head">
+          <h3 class="feature-title">Optical Depth &amp; Local Darkroom</h3>
+          <span class="feature-tag">LiDAR &middot; Linear Light</span>
+        </div>
+        <p class="feature-desc">Hardware LiDAR and on-device Neural Engine depth maps drive aperture bokeh, tap-to-refocus, grad-ND sky burn, subject dodge, and a linear-light enlarger Dodge &amp; Burn brush alongside straighten and vertical perspective.</p>
+      </div>
+      <div class="feature-row">
+        <div class="feature-head">
+          <h3 class="feature-title">Photos, Lightroom &amp; HDR Export</h3>
+          <span class="feature-tag">ISO 21496-1 &middot; 16-bit TIFF</span>
+        </div>
+        <p class="feature-desc">Instant Recents/RAW/Portraits gallery overlay with per-photo edit memory, non-destructive iOS Photos Editing Extension, Lightroom Cloud &amp; Files/SD import, 16-bit Display P3 TIFF export, archival EXIF borders, and searchable IPTC stock tags.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Measured Verification & Benchmarks -->
+  <section class="sec" id="benchmarks">
+    <div class="sec-head">
+      <h2 class="sec-title">Measured Performance &amp; Accuracy</h2>
+      <span class="sec-note">Verified by 14 automated color-science, physics, and Metal GPU parity tests.</span>
+    </div>
+
+    <div class="bench-cols">
+      <table class="facts-table">
+        <tr><td>Zero-Copy Metal Preview (720p)</td><td>1.21 ms (828.6 fps)</td></tr>
+        <tr><td>Zero-Copy Metal Preview (960p)</td><td>1.89 ms (527.8 fps)</td></tr>
+        <tr><td>1280&times;720 Cinema Render + BGRA Pack</td><td>3.11 ms (322.1 fps)</td></tr>
+        <tr><td>Cold Parallel 33&sup3; Spectral Print LUT</td><td>78.9 ms</td></tr>
+        <tr><td>Jakob&ndash;Hanika Round-Trip Error (28 patches + HDR)</td><td>0.1286% max</td></tr>
+        <tr><td>Mid-Gray Neutral Calibration (147 stock&times;mode pairs)</td><td>0.00004 max drift</td></tr>
+        <tr><td>Exact 81-Band CPU vs. Metal GPU Parity</td><td>0.17% &ndash; 0.68% max &Delta;</td></tr>
+        <tr><td>Highlight Tone &amp; Hue Stability</td><td>&minus;4 EV to +6 EV verified</td></tr>
+      </table>
+
+      <div class="arch-note">
+        <p>The entire spectral engine lives in a self-contained Swift package (<code>SpectralCore</code>) with a 6-pass <code>rgba16Float</code> Metal compute pipeline and zero external runtime dependencies.</p>
+        <p>Every exposure and print LUT is synthesized directly from 81-band wavelength curves at runtime using vectorized <code>Accelerate</code> / <code>vDSP</code> matrix math and cached by quantized parameter state.</p>
+        <p>Nothing leaves the device: no cloud rendering, no account required, no telemetry, and full offline support for locally cached ProRAW and Photos library assets.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot-nav">
+    <span>Spectral Film &middot; SwiftUI, Metal &amp; <code>SpectralCore</code></span>
+    <span><a href="/">jeffreyhuber.com</a> &nbsp;&middot;&nbsp; <a href="/fonts/">Fonts</a></span>
+  </footer>
+</main>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged app screenshot">
+  <div class="lightbox-inner">
+    <div class="lightbox-frame"><img id="lightbox-img" src="" alt=""></div>
+    <div class="lightbox-bar">
+      <button type="button" class="lightbox-btn" id="lb-prev">&larr;</button>
+      <span id="lb-title"></span>
+      <span class="lightbox-meta" id="lb-sub"></span>
+      <button type="button" class="lightbox-btn" id="lb-next">&rarr;</button>
+      <button type="button" class="lightbox-btn" id="lb-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // Sticky nav fade
+  window.addEventListener('scroll', () => {
+    $('nav').classList.toggle('scrolled', window.scrollY > 4);
+  }, { passive: true });
+
+  // 0. Live iPhone 17 Pro App Screenshots + Lightbox
+  const APP_SCREENS = [
+  {
+    "title": "Darkroom & Film Strip",
+    "sub": "Morning Table · Portra 400 (Dark)",
+    "img": "/spectral/images/screen_darkroom.jpg"
+  },
+  {
+    "title": "Split-Screen Compare",
+    "sub": "Corner Cafe · Ektar 100 (Light)",
+    "img": "/spectral/images/screen_split_meter.jpg"
+  },
+  {
+    "title": "Precision Adjust Tray",
+    "sub": "Books & Coffee · CineStill 800T",
+    "img": "/spectral/images/screen_adjust.jpg"
+  },
+  {
+    "title": "Recipes & Archival Border",
+    "sub": "Corner Cafe · Tri-X 400 Rebate",
+    "img": "/spectral/images/screen_border_recipes.jpg"
+  },
+  {
+    "title": "380–780 nm Curves Sheet",
+    "sub": "Tokyo Neon · Sensitivities & Dyes",
+    "img": "/spectral/images/screen_curves_sheet.jpg"
+  }
+];
+  let lbIdx = -1;
+
+  function openLightbox(idx) {
+    lbIdx = (idx + APP_SCREENS.length) % APP_SCREENS.length;
+    const item = APP_SCREENS[lbIdx];
+    $('lightbox-img').src = item.img;
+    $('lightbox-img').alt = item.title;
+    $('lb-title').textContent = item.title;
+    $('lb-sub').textContent = `${item.sub} (${lbIdx + 1}/${APP_SCREENS.length})`;
+    $('lightbox').classList.add('open');
+  }
+  function closeLightbox() {
+    lbIdx = -1;
+    $('lightbox').classList.remove('open');
+  }
+
+  function renderScreens() {
+    const grid = $('screens-grid');
+    grid.innerHTML = '';
+    APP_SCREENS.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'screen-card';
+      btn.setAttribute('aria-label', `Inspect ${s.title}`);
+      btn.innerHTML = `
+        <span class="screen-frame"><img src="${s.img}" alt="${s.title}" width="552" height="1200"></span>
+        <span>
+          <span class="screen-cap-title">${s.title}</span>
+          <span class="screen-cap-sub">${s.sub}</span>
+        </span>
+      `;
+      btn.addEventListener('click', () => openLightbox(idx));
+      grid.appendChild(btn);
+    });
+  }
+  $('lb-prev').addEventListener('click', e => { e.stopPropagation(); openLightbox(lbIdx - 1); });
+  $('lb-next').addEventListener('click', e => { e.stopPropagation(); openLightbox(lbIdx + 1); });
+  $('lb-close').addEventListener('click', closeLightbox);
+  $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) closeLightbox(); });
+
+  // 1. Interactive Optical Loupe Data (Real Metal Renders)
+  const SCENES = [
+  {
+    "id": "home",
+    "label": "Morning Table",
+    "aspect": "portrait",
+    "orig": "/spectral/images/home_original.jpg",
+    "variants": [
+      {
+        "id": "portra400",
+        "name": "Kodak Portra 400",
+        "sub": "Portra Endura RA-4 Print",
+        "iso": "ISO 400",
+        "accent": "#deab57",
+        "img": "/spectral/images/home_portra400.jpg",
+        "mode": "Optical RA-4 / Portra Endura",
+        "light": "D65 Window Light -> D65",
+        "feature": "Warm wood grain & gentle window roll-off",
+        "note": "Portra 400’s wide shoulder compresses bright window mullions smoothly while warming oak grain, linen folds, and direct sunlight through the glass of orange juice."
+      },
+      {
+        "id": "fuji400h",
+        "name": "Fujifilm Pro 400H",
+        "sub": "Frontier SP-3000 Scan",
+        "iso": "ISO 400",
+        "accent": "#57b38a",
+        "img": "/spectral/images/home_fuji400h.jpg",
+        "mode": "Fuji Frontier SP-3000 LED",
+        "light": "D65 Window Light -> D65",
+        "feature": "4th cyan layer & pastel plaster shadows",
+        "note": "Pro 400H’s cyan-sensitive fourth layer paired with narrow-band Frontier LED scanning renders crisp ficus greens and airy, slightly cool plaster wall highlights."
+      },
+      {
+        "id": "gold200",
+        "name": "Kodak Gold 200",
+        "sub": "Supra Endura RA-4 Print",
+        "iso": "ISO 200",
+        "accent": "#ebbd3d",
+        "img": "/spectral/images/home_gold200.jpg",
+        "mode": "Optical RA-4 / Supra Endura",
+        "light": "D65 Window Light -> D65",
+        "feature": "Golden sunlit midtones & higher contrast",
+        "note": "Consumer-grade Gold 200 on Supra Endura deepens coffee shadows and pushes morning sunlight toward nostalgic amber-yellow warmth."
+      }
+    ]
+  },
+  {
+    "id": "corner",
+    "label": "Corner Cafe",
+    "aspect": "portrait",
+    "orig": "/spectral/images/corner_original.jpg",
+    "variants": [
+      {
+        "id": "ektar100",
+        "name": "Kodak Ektar 100",
+        "sub": "Noritsu HS-1800 Scan",
+        "iso": "ISO 100",
+        "accent": "#d65242",
+        "img": "/spectral/images/corner_ektar100.jpg",
+        "mode": "Noritsu HS-1800 Halogen Scan",
+        "light": "D65 Afternoon -> D65",
+        "feature": "Strong DIR brick & awning separation",
+        "note": "Ektar’s aggressive DIR coupler inhibition enriches terracotta brick and forest-green canvas while keeping ultra-fine ISO 100 grain across the sunlit brownstones."
+      },
+      {
+        "id": "velvia50",
+        "name": "Fuji Velvia 50",
+        "sub": "E-6 Positive Transparency",
+        "iso": "ISO 50",
+        "accent": "#7f99db",
+        "img": "/spectral/images/corner_velvia50.jpg",
+        "mode": "E-6 Reversal Slide (D55)",
+        "light": "D65 Afternoon -> D55",
+        "feature": "Steep reversal contrast & deep sky",
+        "note": "Direct positive E-6 reversal sensitometry deepens afternoon sidewalk shadows and amplifies warm brick against the clear cobalt sky."
+      },
+      {
+        "id": "trix400",
+        "name": "Kodak Tri-X 400",
+        "sub": "Silver Warmtone + Rebate",
+        "iso": "ISO 400",
+        "accent": "#9ea3ad",
+        "img": "/spectral/images/corner_trix.jpg",
+        "mode": "Optical B&W / Warmtone",
+        "light": "Panchromatic -> D65",
+        "feature": "Cubic AgX grain & street micro-contrast",
+        "note": "Classic 35mm reportage silver halide density turns dappled tree light, brick masonry, and crosswalk stripes into punchy monochrome inside a darkroom negative carrier rebate."
+      }
+    ]
+  },
+  {
+    "id": "dusk",
+    "label": "Books & Coffee",
+    "aspect": "landscape",
+    "orig": "/spectral/images/dusk_original.jpg",
+    "variants": [
+      {
+        "id": "cinestill800t_dusk",
+        "name": "CineStill 800T",
+        "sub": "Kodak 2383 Cinema Print",
+        "iso": "ISO 800",
+        "accent": "#e05e57",
+        "img": "/spectral/images/dusk_cinestill800t.jpg",
+        "mode": "Optical RA-4 / Kodak 2383",
+        "light": "3200K Mixed Dusk -> D60",
+        "feature": "Remjet-free halation & cinema teal",
+        "note": "Tungsten-balanced CineStill 800T cools the rainy twilight sky into deep 2383 cinema blue while blooming subtle red halation around taillights and warm bookshop globes."
+      },
+      {
+        "id": "vision3_500t_dusk",
+        "name": "Vision3 500T",
+        "sub": "Noritsu HS-1800 Scan",
+        "iso": "ISO 500",
+        "accent": "#dc6558",
+        "img": "/spectral/images/dusk_vision3_500t.jpg",
+        "mode": "Noritsu HS-1800 Halogen Scan",
+        "light": "3200K Mixed Dusk -> D65",
+        "feature": "Intact remjet & wide shadow toe",
+        "note": "With its anti-halation remjet intact, Vision3 500T holds crisp detail inside the brightly lit bookstore shelves while keeping wet pavement shadows open."
+      },
+      {
+        "id": "hp5_dusk",
+        "name": "Ilford HP5+",
+        "sub": "Silver Selenium Fiber Print",
+        "iso": "ISO 400",
+        "accent": "#9ea3ad",
+        "img": "/spectral/images/dusk_hp5.jpg",
+        "mode": "Optical B&W / Selenium",
+        "light": "Panchromatic -> D65",
+        "feature": "Luminous window highlights & cool blacks",
+        "note": "HP5+’s forgiving shadow latitude preserves brick and wet cobblestone reflections, printed on selenium-toned fiber paper for cool, glossy evening blacks."
+      }
+    ]
+  },
+  {
+    "id": "tokyo",
+    "label": "Tokyo Night",
+    "aspect": "portrait",
+    "orig": "/spectral/images/tokyo_original.jpg",
+    "variants": [
+      {
+        "id": "cinestill800t",
+        "name": "CineStill 800T",
+        "sub": "Kodak 2383 Cinema Print",
+        "iso": "ISO 800",
+        "accent": "#e05e57",
+        "img": "/spectral/images/tokyo_cinestill800t.jpg",
+        "mode": "Optical RA-4 / 2383 Print",
+        "light": "3200K Tungsten -> D60",
+        "feature": "Remjet-free 620 nm halation",
+        "note": "Without an anti-halation remjet backing, high-intensity traffic lamps scatter long red wavelengths off the film base while Kodak 2383 print dyes pull wet asphalt shadows toward deep cinema teal."
+      },
+      {
+        "id": "vision3_500t",
+        "name": "Vision3 500T",
+        "sub": "Noritsu HS-1800 Scan",
+        "iso": "ISO 500",
+        "accent": "#dc6558",
+        "img": "/spectral/images/tokyo_vision3_500t.jpg",
+        "mode": "Noritsu HS-1800 Halogen Scan",
+        "light": "3200K Tungsten -> D65",
+        "feature": "Intact remjet, wide shadow toe",
+        "note": "Same tungsten-balanced cinema emulsion with an intact remjet layer: controlled specular flares around signage, neutral tungsten balance, and clean shadow separation from the Noritsu halogen scan."
+      },
+      {
+        "id": "hp5",
+        "name": "Ilford HP5+",
+        "sub": "Silver Selenium Fiber Print",
+        "iso": "ISO 400",
+        "accent": "#9ea3ad",
+        "img": "/spectral/images/tokyo_hp5.jpg",
+        "mode": "Optical B&W / Selenium",
+        "light": "Panchromatic -> D65",
+        "feature": "Cool split-tone silver blacks",
+        "note": "Panchromatic spectral sensitivity integrates red signage and cool streetlamps into smooth silver density, printed onto selenium-toned fiber paper for cool, deep D-max reflections."
+      }
+    ]
+  }
+];
+
+  let sceneIdx = 0;
+  let variantIdx = 0;
+  let splitPct = 50;
+  let holdingOriginal = false;
+
+  function setSplit(pct) {
+    splitPct = Math.max(2, Math.min(98, pct));
+    $('img-orig').style.clipPath = `inset(0 ${100 - splitPct}% 0 0)`;
+    $('loupe-line').style.left = `${splitPct}%`;
+    $('loupe-handle').style.left = `${splitPct}%`;
+  }
+
+  function renderCompare() {
+    const scene = SCENES[sceneIdx];
+    if (variantIdx >= scene.variants.length) variantIdx = 0;
+    const v = scene.variants[variantIdx];
+
+    // Scene chips
+    const scWrap = $('scene-chips');
+    scWrap.innerHTML = '';
+    SCENES.forEach((s, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (i === sceneIdx ? ' active' : '');
+      btn.textContent = s.label;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', i === sceneIdx ? 'true' : 'false');
+      btn.addEventListener('click', () => {
+        sceneIdx = i;
+        variantIdx = 0;
+        renderCompare();
+      });
+      scWrap.appendChild(btn);
+    });
+
+    // Stage aspect + images
+    const stage = $('loupe-stage');
+    const isLand = scene.aspect === 'landscape';
+    stage.classList.toggle('landscape', isLand);
+    stage.classList.toggle('portrait', !isLand);
+    const wAttr = isLand ? 1400 : 933;
+    const hAttr = isLand ? 933 : 1400;
+    $('img-orig').width = wAttr;
+    $('img-orig').height = hAttr;
+    $('img-film').width = wAttr;
+    $('img-film').height = hAttr;
+    $('img-orig').src = scene.orig;
+    $('img-film').src = v.img;
+    $('tag-film').textContent = v.name;
+
+    // Variant list
+    const vl = $('variant-list');
+    vl.innerHTML = '';
+    scene.variants.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stock-option' + (idx === variantIdx ? ' active' : '');
+      btn.innerHTML = `
+        <span class="stock-opt-left">
+          <span class="canister-bar" style="background:${item.accent};"></span>
+          <span>
+            <span class="stock-opt-name" style="display:block;">${item.name}</span>
+            <span class="stock-opt-sub" style="display:block;">${item.sub}</span>
+          </span>
+        </span>
+        <span class="stock-opt-meta">${item.iso}</span>
+      `;
+      btn.addEventListener('click', () => {
+        variantIdx = idx;
+        renderCompare();
+      });
+      vl.appendChild(btn);
+    });
+
+    $('chem-note').textContent = v.note;
+    $('spec-stock').textContent = `${v.name} (${v.iso})`;
+    $('spec-mode').textContent = v.mode;
+    $('spec-light').textContent = v.light;
+    $('spec-feature').textContent = v.feature;
+  }
+
+  // Pointer drag on optical loupe
+  const stage = $('loupe-stage');
+  let dragging = false;
+  function updateSplitFromPointer(clientX) {
+    const r = stage.getBoundingClientRect();
+    if (r.width <= 0) return;
+    setSplit(((clientX - r.left) / r.width) * 100);
+  }
+  stage.addEventListener('pointerdown', e => {
+    dragging = true;
+    stage.setPointerCapture(e.pointerId);
+    updateSplitFromPointer(e.clientX);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    updateSplitFromPointer(e.clientX);
+  });
+  stage.addEventListener('pointerup', e => {
+    dragging = false;
+    if (stage.hasPointerCapture(e.pointerId)) stage.releasePointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointercancel', () => { dragging = false; });
+
+  function setHoldOriginal(on) {
+    holdingOriginal = on;
+    stage.classList.toggle('hold-original', on);
+    $('btn-hold-orig').classList.toggle('active-hold', on);
+    $('btn-hold-orig').textContent = on ? 'Showing Original' : 'Hold Original';
+  }
+  const holdBtn = $('btn-hold-orig');
+  holdBtn.addEventListener('pointerdown', () => setHoldOriginal(true));
+  holdBtn.addEventListener('pointerup', () => setHoldOriginal(false));
+  holdBtn.addEventListener('pointerleave', () => { if (holdingOriginal) setHoldOriginal(false); });
+  holdBtn.addEventListener('pointercancel', () => setHoldOriginal(false));
+  $('btn-reset-split').addEventListener('click', () => setSplit(50));
+
+  // Keyboard shortcuts (ui-design-taste: Esc closes lightbox, 1-4 scenes, j/k stock, arrows wipe/lightbox, Space original)
+  window.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (lbIdx >= 0) {
+      if (e.key === 'Escape') { closeLightbox(); return; }
+      if (e.key === 'ArrowLeft') { openLightbox(lbIdx - 1); return; }
+      if (e.key === 'ArrowRight') { openLightbox(lbIdx + 1); return; }
+      return;
+    }
+    if (e.key >= '1' && e.key <= '4') {
+      const idx = Number(e.key) - 1;
+      if (idx < SCENES.length) { sceneIdx = idx; variantIdx = 0; renderCompare(); }
+    } else if (e.key === 'j' || e.key === 'J') {
+      const len = SCENES[sceneIdx].variants.length;
+      variantIdx = (variantIdx + 1) % len;
+      renderCompare();
+    } else if (e.key === 'k' || e.key === 'K') {
+      const len = SCENES[sceneIdx].variants.length;
+      variantIdx = (variantIdx - 1 + len) % len;
+      renderCompare();
+    } else if (e.key === 'ArrowLeft') {
+      setSplit(splitPct - 4);
+    } else if (e.key === 'ArrowRight') {
+      setSplit(splitPct + 4);
+    } else if (e.key === ' ' && !e.repeat) {
+      const rect = stage.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
+        e.preventDefault();
+        setHoldOriginal(true);
+      }
+    }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === ' ' && holdingOriginal) setHoldOriginal(false);
+  });
+
+  // 2. Interactive 380-780 nm Spectral Curves Canvas
+  const CURVE_STOCKS = [
+    {
+      id: 'portra400', label: 'Portra 400', isMono: false, isSlide: false,
+      sens: [[642, 24], [545, 24], [446, 22]],
+      dyes: [[686, 44, 1.0], [542, 34, 1.0], [438, 32, 1.0]],
+      mask: 0.42,
+      hd: { dmin: 0.16, dmax: 2.38, gamma: 0.62, toe: 1.20, shoulder: 1.25 },
+      spdK: 6500, spdLabel: 'Daylight D65 + 3200K Enlarger'
+    },
+    {
+      id: 'cinestill800t', label: 'CineStill 800T', isMono: false, isSlide: false,
+      sens: [[650, 22], [548, 22], [444, 21]],
+      dyes: [[692, 42, 1.0], [544, 32, 1.0], [440, 30, 1.0]],
+      mask: 0.36,
+      hd: { dmin: 0.12, dmax: 2.55, gamma: 0.68, toe: 1.15, shoulder: 1.32 },
+      spdK: 3200, spdLabel: '3200K Tungsten + Kodak 2383'
+    },
+    {
+      id: 'fuji400h', label: 'Fuji Pro 400H', isMono: false, isSlide: false,
+      sens: [[640, 23], [534, 26], [446, 22]],
+      dyes: [[684, 43, 1.0], [538, 35, 1.0], [436, 32, 1.0]],
+      mask: 0.40,
+      hd: { dmin: 0.15, dmax: 2.32, gamma: 0.59, toe: 1.22, shoulder: 1.30 },
+      spdK: 6500, spdLabel: '4th Cyan Layer + Frontier LED'
+    },
+    {
+      id: 'velvia50', label: 'Velvia 50 (E-6)', isMono: false, isSlide: true,
+      sens: [[644, 19], [544, 19], [446, 18]],
+      dyes: [[680, 36, 1.12], [538, 28, 1.12], [436, 28, 1.08]],
+      mask: 0.0,
+      hd: { dmin: 0.08, dmax: 3.15, gamma: -1.45, toe: 0.85, shoulder: 0.90 },
+      spdK: 5500, spdLabel: 'D55 Slide Lightbox'
+    },
+    {
+      id: 'trix400', label: 'Tri-X 400 (B&W)', isMono: true, isSlide: false,
+      sens: [[585, 88], [520, 72], [440, 48]],
+      dyes: [[550, 180, 1.0]],
+      mask: 0.0,
+      hd: { dmin: 0.10, dmax: 2.45, gamma: 0.78, toe: 0.95, shoulder: 1.15 },
+      spdK: 6500, spdLabel: 'Panchromatic Silver Halide'
+    }
+  ];
+
+  let curveMode = 'sens';
+  let curveStockIdx = 0;
+
+  function gauss(x, mu, sig) {
+    const z = (x - mu) / sig;
+    return Math.exp(-0.5 * z * z);
+  }
+  function planck(nm, K) {
+    const l = nm * 1e-9;
+    const c1 = 3.74177e-16, c2 = 1.43878e-2;
+    return c1 / (Math.pow(l, 5) * (Math.exp(c2 / (l * K)) - 1));
+  }
+  function evalHD(logE, p) {
+    const span = p.dmax - p.dmin;
+    const eff0 = 0.5 * (p.toe + p.shoulder);
+    const k = (4.0 * p.gamma * eff0) / span;
+    const u = k * logE;
+    const blend = 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, 3 * u))));
+    const eff = p.toe * (1 - blend) + p.shoulder * blend;
+    const sig = 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, u / eff))));
+    return p.dmin + span * sig;
+  }
+
+  function renderCurveStockChips() {
+    const wrap = $('curve-stock-chips');
+    wrap.innerHTML = '';
+    CURVE_STOCKS.forEach((st, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (idx === curveStockIdx ? ' active' : '');
+      btn.textContent = st.label;
+      btn.addEventListener('click', () => {
+        curveStockIdx = idx;
+        renderCurveStockChips();
+        drawCurves();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  $('curve-mode-chips').querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      curveMode = btn.dataset.curve;
+      $('curve-mode-chips').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      drawCurves();
+    });
+  });
+
+  function drawCurves() {
+    const canvas = $('curves-canvas');
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const gridCol = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.08)';
+    const textCol = isDark ? '#7a7a7a' : '#858585';
+    const W = rect.width, H = rect.height;
+    const padL = 40, padR = 24, padT = 14, padB = 26;
+    const pw = W - padL - padR, ph = H - padT - padB;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = '10.5px ui-monospace, "SF Mono", Menlo, monospace';
+
+    // Grid lines
+    ctx.strokeStyle = gridCol;
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (ph * i) / 4;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    }
+    for (let i = 0; i <= 4; i++) {
+      const x = padL + (pw * i) / 4;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+    }
+
+    const st = CURVE_STOCKS[curveStockIdx];
+    const plotLine = (pts, color, width = 1.8, dash = []) => {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = padL + p[0] * pw;
+        const y = padT + (1 - Math.max(0, Math.min(1, p[1]))) * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const setLegend = (items, axisNote) => {
+      $('curves-legend-items').innerHTML = items.map(it =>
+        `<span class="legend-item"><span class="legend-dot" style="background:${it.color};"></span>${it.label}</span>`
+      ).join('');
+      $('curves-axis-note').textContent = axisNote;
+    };
+
+    const cR = isDark ? '#f06a5f' : '#cc382e';
+    const cG = isDark ? '#58c48b' : '#248f56';
+    const cB = isDark ? '#6ba5ff' : '#2563cc';
+    const cC = isDark ? '#56c7d8' : '#0f8699';
+    const cM = isDark ? '#e673b4' : '#b8327d';
+    const cY = isDark ? '#e8bd4c' : '#b58410';
+    const cO = isDark ? '#f0944d' : '#c96218';
+    const cK = isDark ? '#d8d8d8' : '#222222';
+
+    const drawXLabels = labels => {
+      ctx.fillStyle = textCol;
+      ctx.textAlign = 'center';
+      labels.forEach((lbl, i) => {
+        const x = padL + (pw * i) / (labels.length - 1);
+        ctx.fillText(lbl, x, H - 8);
+      });
+    };
+    const drawYLabels = labels => {
+      ctx.fillStyle = textCol;
+      ctx.textAlign = 'right';
+      labels.forEach((lbl, i) => {
+        const y = padT + (ph * i) / (labels.length - 1) + 3;
+        ctx.fillText(lbl, padL - 7, y);
+      });
+    };
+
+    const N = 81;
+    if (curveMode === 'sens') {
+      drawXLabels(['380nm', '480nm', '580nm', '680nm', '780nm']);
+      drawYLabels(['1.0', '0.75', '0.50', '0.25', '0.0']);
+      if (st.isMono) {
+        const pts = [];
+        for (let i = 0; i < N; i++) {
+          const nm = 380 + i * 5;
+          const v = Math.min(1, 0.72 * gauss(nm, 585, 76) + 0.52 * gauss(nm, 465, 58));
+          pts.push([i / (N - 1), v]);
+        }
+        plotLine(pts, cK, 2);
+        setLegend([{ label: 'Panchromatic AgX', color: cK }], '81 bands (380\u2013780 nm)');
+      } else {
+        const cols = [cR, cG, cB];
+        st.sens.forEach(([mu, sig], ch) => {
+          const pts = [];
+          for (let i = 0; i < N; i++) {
+            const nm = 380 + i * 5;
+            let v = gauss(nm, mu, sig);
+            if (st.id === 'fuji400h' && ch === 1) v = Math.min(1, v + 0.34 * gauss(nm, 495, 18));
+            pts.push([i / (N - 1), v]);
+          }
+          plotLine(pts, cols[ch], 1.9);
+        });
+        setLegend(
+          [{ label: 'Red', color: cR }, { label: st.id === 'fuji400h' ? 'Green + 4th Cyan' : 'Green', color: cG }, { label: 'Blue', color: cB }],
+          '81 bands (380\u2013780 nm)'
+        );
+      }
+    } else if (curveMode === 'dyes') {
+      drawXLabels(['380nm', '480nm', '580nm', '680nm', '780nm']);
+      drawYLabels(['1.2D', '0.9D', '0.6D', '0.3D', '0.0']);
+      if (st.isMono) {
+        const pts = [];
+        for (let i = 0; i < N; i++) {
+          const nm = 380 + i * 5;
+          const v = (0.86 + 0.08 * gauss(nm, 430, 80)) / 1.2;
+          pts.push([i / (N - 1), v]);
+        }
+        plotLine(pts, cK, 2);
+        setLegend([{ label: 'Metallic Silver Density', color: cK }], 'Neutral spectral absorption');
+      } else {
+        const cols = [cC, cM, cY];
+        st.dyes.forEach(([mu, sig, amp], ch) => {
+          const pts = [];
+          for (let i = 0; i < N; i++) {
+            const nm = 380 + i * 5;
+            let v = amp * gauss(nm, mu, sig);
+            if (ch === 0) v += 0.14 * gauss(nm, 430, 32);
+            if (ch === 1) v += 0.16 * gauss(nm, 425, 28);
+            pts.push([i / (N - 1), v / 1.2]);
+          }
+          plotLine(pts, cols[ch], 1.9);
+        });
+        const leg = [{ label: 'Cyan', color: cC }, { label: 'Magenta', color: cM }, { label: 'Yellow', color: cY }];
+        if (st.mask > 0) {
+          const mpts = [];
+          for (let i = 0; i < N; i++) {
+            const nm = 380 + i * 5;
+            const v = st.mask * (0.88 * gauss(nm, 445, 38) + 0.42 * gauss(nm, 520, 32)) + 0.08;
+            mpts.push([i / (N - 1), v / 1.2]);
+          }
+          plotLine(mpts, cO, 1.6, [4, 3]);
+          leg.push({ label: 'Orange Mask', color: cO });
+        }
+        setLegend(leg, 'Beer\u2013Lambert dye density');
+      }
+    } else if (curveMode === 'hd') {
+      drawXLabels(['-4 EV', '-2 EV', '0 EV', '+2 EV', '+4 EV']);
+      drawYLabels(['3.2D', '2.4D', '1.6D', '0.8D', '0.0']);
+      const shifts = st.isMono ? [0] : [-0.04, 0.0, 0.045];
+      const cols = st.isMono ? [cK] : [cC, cM, cY];
+      shifts.forEach((sh, ch) => {
+        const pts = [];
+        for (let i = 0; i <= 80; i++) {
+          const ev = -4 + (8 * i) / 80;
+          const logE = ev * 0.30103 + sh;
+          const d = evalHD(logE, st.hd);
+          pts.push([i / 80, d / 3.2]);
+        }
+        plotLine(pts, cols[ch], 1.9);
+      });
+      setLegend(
+        st.isMono
+          ? [{ label: 'Silver D(log E)', color: cK }]
+          : [{ label: 'Cyan', color: cC }, { label: 'Magenta', color: cM }, { label: 'Yellow', color: cY }],
+        st.isSlide ? 'Positive E-6 reversal slope' : 'Negative C-41/ECN-2 sensitometry'
+      );
+    } else {
+      drawXLabels(['380nm', '480nm', '580nm', '680nm', '780nm']);
+      drawYLabels(['1.0', '0.75', '0.50', '0.25', '0.0']);
+      const normArr = arr => {
+        const mx = Math.max(1e-9, ...arr);
+        return arr.map((v, i) => [i / (N - 1), v / mx]);
+      };
+      const planckArr = K => Array.from({ length: N }, (_, i) => planck(380 + i * 5, K));
+      const sceneRaw = planckArr(st.spdK);
+
+      // Stock-specific print/scanner illuminant + mid-gray Beer-Lambert transmitted spectrum!
+      let outRaw, outLabel, outColor, outDash = [4, 3];
+      if (st.id === 'fuji400h') {
+        outRaw = Array.from({ length: N }, (_, i) => {
+          const nm = 380 + i * 5;
+          return Math.max(gauss(nm, 452, 11), gauss(nm, 535, 13), gauss(nm, 645, 11));
+        });
+        outLabel = 'Frontier RGB LEDs';
+        outColor = cG;
+        outDash = [3, 3];
+      } else if (st.id === 'velvia50') {
+        outRaw = Array.from({ length: N }, (_, i) => {
+          const nm = 380 + i * 5;
+          return planck(nm, 5500) * (1 + 0.18 * gauss(nm, 450, 22) + 0.12 * gauss(nm, 545, 25));
+        });
+        outLabel = 'D55 Lightbox';
+        outColor = cB;
+      } else if (st.id === 'cinestill800t') {
+        outRaw = Array.from({ length: N }, (_, i) => {
+          const nm = 380 + i * 5;
+          return planck(nm, 5400) * (1 + 0.25 * gauss(nm, 467, 10) + 0.15 * gauss(nm, 680, 18));
+        });
+        outLabel = 'Xenon 5400K (2383)';
+        outColor = cC;
+      } else {
+        outRaw = planckArr(3200);
+        outLabel = st.isMono ? 'Condenser 3200K' : '3200K Enlarger';
+        outColor = cO;
+      }
+
+      // Compute physical Beer-Lambert transmittance T(λ) = 10^(-D_mid(λ)) through the stock's developed mid-gray dyes + orange mask
+      const transRaw = Array.from({ length: N }, (_, i) => {
+        const nm = 380 + i * 5;
+        let D = 0;
+        if (st.isMono) {
+          D = 0.68 + 0.05 * gauss(nm, 430, 80);
+        } else {
+          const midWeight = st.isSlide ? 0.55 : 0.62;
+          st.dyes.forEach(([mu, sig, amp], ch) => {
+            let d = amp * gauss(nm, mu, sig);
+            if (ch === 0) d += 0.14 * gauss(nm, 430, 32);
+            if (ch === 1) d += 0.16 * gauss(nm, 425, 28);
+            D += midWeight * d;
+          });
+          if (st.id === 'fuji400h') D += 0.22 * gauss(nm, 495, 18);
+          if (st.mask > 0) {
+            D += st.mask * (0.88 * gauss(nm, 445, 38) + 0.42 * gauss(nm, 520, 32)) + 0.08;
+          }
+        }
+        return outRaw[i] * Math.pow(10, -D);
+      });
+
+      const sceneLabel = st.spdK === 3200 ? '3200K Tungsten' : (st.spdK === 5500 ? 'Daylight D55' : 'Daylight D65');
+      const sceneColor = st.spdK === 3200 ? cO : cB;
+      plotLine(normArr(sceneRaw), sceneColor, 1.8);
+      plotLine(normArr(outRaw), outColor, 1.5, outDash);
+      plotLine(normArr(transRaw), st.isMono ? cK : cM, 2.0);
+      setLegend(
+        [
+          { label: sceneLabel, color: sceneColor },
+          { label: outLabel, color: outColor },
+          { label: st.isSlide ? 'Slide Transmitted' : (st.isMono ? 'Silver Transmitted' : 'Masked Transmitted'), color: st.isMono ? cK : cM }
+        ],
+        st.spdLabel
+      );
+    }
+  }
+
+  // 3. Complete 30-Stock Calibrated Catalog
+  const ALL_STOCKS = [
+    // Color Negative (10)
+    { name: 'Kodak Portra 400', iso: 400, cat: 'Color Negative', accent: '#deab57', note: 'Golden skin tones, wide highlight latitude' },
+    { name: 'Kodak Portra 160', iso: 160, cat: 'Color Negative', accent: '#deab57', note: 'Ultra-fine grain, soft pastel portrait gamma' },
+    { name: 'Kodak Portra 800', iso: 800, cat: 'Color Negative', accent: '#deab57', note: 'Warm low-light negative with rich chroma' },
+    { name: 'Kodak Gold 200', iso: 200, cat: 'Color Negative', accent: '#ebbd3d', note: 'Warm nostalgic yellows and sunlit highlights' },
+    { name: 'Kodak UltraMax 400', iso: 400, cat: 'Color Negative', accent: '#ebbd3d', note: 'Crisp consumer contrast with cool blues' },
+    { name: 'Kodak ColorPlus 200', iso: 200, cat: 'Color Negative', accent: '#ebbd3d', note: 'Classic vintage amber warmth and soft shadows' },
+    { name: 'Kodak Ektar 100', iso: 100, cat: 'Color Negative', accent: '#d65242', note: 'High DIR saturation and ultra-fine grain' },
+    { name: 'Fujifilm Pro 400H', iso: 400, cat: 'Color Negative', accent: '#57b38a', note: '4th cyan-sensitive layer, pastel mint highlights' },
+    { name: 'Fuji Superia 400', iso: 400, cat: 'Color Negative', accent: '#57b38a', note: 'Cool everyday negative with crisp greens' },
+    { name: 'Lomography 800', iso: 800, cat: 'Color Negative', accent: '#47a8bf', note: 'Punchy cyan-teal night shadows and lively grain' },
+    // Cinema (10)
+    { name: 'ARRI REVEAL', iso: 800, cat: 'Cinema', accent: '#5c9ee6', note: 'Alexa 35 spectral color science & soft highlight roll-off' },
+    { name: 'ARRI K1S1', iso: 800, cat: 'Cinema', accent: '#5c9ee6', note: 'Classic Alexa cinema contrast and warm skin' },
+    { name: 'Kodak Vision3 50D', iso: 50, cat: 'Cinema', accent: '#db8f47', note: '65mm IMAX daylight negative, micro-fine grain' },
+    { name: 'Kodak Vision3 250D', iso: 250, cat: 'Cinema', accent: '#db8f47', note: 'Balanced daylight ECN-2 motion picture latitude' },
+    { name: 'Kodak Vision3 500T', iso: 500, cat: 'Cinema', accent: '#e05e57', note: 'Tungsten 3200K night cinema negative' },
+    { name: 'Fuji Eterna 250D', iso: 250, cat: 'Cinema', accent: '#57b38a', note: 'Silky Japanese cinema tonal curve, gentle contrast' },
+    { name: 'Fuji Eterna 500T', iso: 500, cat: 'Cinema', accent: '#57b38a', note: 'Nocturnal tungsten stock with muted pastel highlights' },
+    { name: 'CineStill 400D', iso: 400, cat: 'Cinema', accent: '#db8f47', note: 'Daylight cinema stock without remjet, sunlit halation' },
+    { name: 'CineStill 800T', iso: 800, cat: 'Cinema', accent: '#e05e57', note: 'Remjet-free tungsten 800T with strong red neon halation' },
+    { name: 'Technicolor 3-Strip', iso: 50, cat: 'Cinema', accent: '#d65242', note: 'Dye-transfer cyan/magenta/yellow imbibition matrix' },
+    // Slide (4)
+    { name: 'Fujifilm Provia 100F', iso: 100, cat: 'Slide', accent: '#8099db', note: 'Neutral E-6 positive slide with crisp tonal separation' },
+    { name: 'Fujifilm Velvia 50', iso: 50, cat: 'Slide', accent: '#8099db', note: 'High-saturation landscape reversal slide' },
+    { name: 'Kodak Ektachrome E100', iso: 100, cat: 'Slide', accent: '#8099db', note: 'Clean cool blues and bright white positive slide' },
+    { name: 'Kodak Kodachrome 64', iso: 64, cat: 'Slide', accent: '#d65242', note: 'Archival K-14 warm amber shadows and deep reds' },
+    // Black & White (6)
+    { name: 'Kodak Tri-X 400', iso: 400, cat: 'Black & White', accent: '#9ea3ad', note: 'Classic gritty cubic-crystal reportage silver' },
+    { name: 'Ilford HP5 Plus', iso: 400, cat: 'Black & White', accent: '#9ea3ad', note: 'Smooth midtone gradation and wide push latitude' },
+    { name: 'Kodak T-Max 400', iso: 400, cat: 'Black & White', accent: '#9ea3ad', note: 'Tabular T-Grain acuity and crisp tonal separation' },
+    { name: 'Fuji Neopan Acros 100', iso: 100, cat: 'Black & White', accent: '#9ea3ad', note: 'Orthopanchromatic micro-grain with luminous skin' },
+    { name: 'Ilford Delta 3200', iso: 3200, cat: 'Black & White', accent: '#9ea3ad', note: 'Expressive high-ISO silver clumping for night scenes' },
+    { name: 'Kodak Double-X 5222', iso: 250, cat: 'Black & White', accent: '#9ea3ad', note: 'Classic monochrome motion picture cinema noir' }
+  ];
+
+  const CATS = ['All', 'Color Negative', 'Cinema', 'Slide', 'Black & White'];
+  let activeCat = 'All';
+
+  function renderStocks() {
+    const chips = $('stock-cat-chips');
+    chips.innerHTML = '';
+    CATS.forEach(cat => {
+      const count = cat === 'All' ? ALL_STOCKS.length : ALL_STOCKS.filter(s => s.cat === cat).length;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (cat === activeCat ? ' active' : '');
+      btn.textContent = `${cat} (${count})`;
+      btn.addEventListener('click', () => { activeCat = cat; renderStocks(); });
+      chips.appendChild(btn);
+    });
+
+    const list = activeCat === 'All' ? ALL_STOCKS : ALL_STOCKS.filter(s => s.cat === activeCat);
+    $('stock-grid').innerHTML = list.map(s => `
+      <div class="stock-item">
+        <span class="canister-bar" style="background:${s.accent}; margin-top:2px;"></span>
+        <div class="stock-item-body">
+          <div class="stock-item-top">
+            <span class="stock-item-name">${s.name}</span>
+            <span class="stock-item-iso">ISO ${s.iso}</span>
+          </div>
+          <p class="stock-item-note">${s.note}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  renderScreens();
+  renderCompare();
+  setSplit(50);
+  renderCurveStockChips();
+  renderStocks();
+  drawCurves();
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(drawCurves, 80);
+  });
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawCurves);
+  }
+})();
+</script>
+</body>
+</html>
