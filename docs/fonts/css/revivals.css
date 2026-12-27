@@ -1,4 +1,4 @@
-/* Jeffrey Huber Vintage Type Revivals (1894-1914) — v2.0 Variable & Static Webfonts (SIL OFL 1.1) */
+/* Jeffrey Huber Vintage Type Revivals (1845-1914) — v2.0 Variable & Static Webfonts (SIL OFL 1.1) */
 
 @font-face {
   font-family: 'Alaskan Revival';
@@ -102,6 +102,60 @@
 @font-face {
   font-family: 'Dorsey Revival';
   src: url('../webfonts/DorseyRevival-VF.woff2') format('woff2');
+  font-weight: 200 800;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Figgins Fat Face No. 2';
+  src: url('../webfonts/FigginsFatFace-VF.woff2') format('woff2');
+  font-weight: 200 800;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Deberny Lettres Modernes';
+  src: url('../webfonts/DebernyLettresModernes-VF.woff2') format('woff2');
+  font-weight: 200 800;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Condensed Litho';
+  src: url('../webfonts/CondensedLitho-VF.woff2') format('woff2');
+  font-weight: 200 800;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Condensed Corbitt';
+  src: url('../webfonts/CondensedCorbitt-VF.woff2') format('woff2');
+  font-weight: 200 800;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Head Letter No. 2';
+  src: url('../webfonts/HeadLetterNo2-VF.woff2') format('woff2');
+  font-weight: 200 800;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Monkish Revival';
+  src: url('../webfonts/MonkishRevival-VF.woff2') format('woff2');
   font-weight: 200 800;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;

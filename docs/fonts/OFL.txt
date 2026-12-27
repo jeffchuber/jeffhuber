@@ -2,7 +2,9 @@ Copyright (c) 2026 Jeffrey Huber (https://jeffreyhuber.com)
 with Reserved Font Names: Alaskan Revival, Taylor Gothic Revival, Penn Gothic Revival,
 Caslon Doric No. 7, Adstyle Black Revival, Caslon Condensed No. 10,
 Caslon Doric No. 10, Modern Gothic Condensed Title, John Hancock Revival,
-Admiral Revival, Florentine Bold Revival, Dorsey Revival.
+Admiral Revival, Florentine Bold Revival, Dorsey Revival,
+Figgins Fat Face No. 2, Deberny Lettres Modernes, Condensed Litho,
+Condensed Corbitt, Head Letter No. 2, Monkish Revival.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 https://openfontlicense.org
